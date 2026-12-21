@@ -11,5 +11,5 @@
   "issue_tracker": "https://github.com/alandooley/ha-deco-mac-guard/issues",
   "loggers": ["custom_components.deco_mac_guard"],
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.1.1"
 }

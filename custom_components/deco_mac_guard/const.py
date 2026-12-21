@@ -5,8 +5,8 @@ from __future__ import annotations
 DOMAIN = "deco_mac_guard"
 TPLINK_DECO_DOMAIN = "tplink_deco"
 
-COORDINATOR_DECOS_KEY = "coordinator_decos"
-COORDINATOR_CLIENTS_KEY = "coordinator_clients"
+COORDINATOR_DECOS_KEY = "decos"
+COORDINATOR_CLIENTS_KEY = "clients"
 
 CONF_DECO_ENTRY_ID = "deco_entry_id"
 
