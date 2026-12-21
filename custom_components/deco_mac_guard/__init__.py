@@ -50,8 +50,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         storage=storage,
     )
     await controller.async_load()
+    await controller.detective.async_start()
 
     if not controller.attach_to_deco():
+        controller.detective.stop()
         raise ConfigEntryNotReady(
             "TP-Link Deco coordinators are not ready yet"
         )
@@ -75,4 +77,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
     if controller is not None:
         controller.detach_from_deco()
+        controller.detective.stop()
     return unload_ok

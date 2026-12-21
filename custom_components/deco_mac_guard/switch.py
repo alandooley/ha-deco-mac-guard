@@ -33,6 +33,12 @@ SWITCH_SPECS: tuple[GuardSwitchSpec, ...] = (
     GuardSwitchSpec(
         "ignore_wired", "Ignore wired", "ignore_wired", "mdi:ethernet"
     ),
+    GuardSwitchSpec(
+        "investigate_all_new",
+        "Investigate all new",
+        "investigate_all_new",
+        "mdi:magnify-scan",
+    ),
 )
 
 

@@ -27,6 +27,7 @@ async def async_setup_entry(
             BlockedClientsSensor(controller),
             AllowlistSensor(controller),
             LastActionSensor(controller),
+            DeviceDossiersSensor(controller),
         ]
     )
 
@@ -121,3 +122,33 @@ class LastActionSensor(DecoMacGuardEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return dict(self._controller.last_action)
+
+
+class DeviceDossiersSensor(DecoMacGuardEntity, SensorEntity):
+    """4-layer Device Detective dossiers for investigated devices."""
+
+    _attr_name = "Device dossiers"
+    _attr_icon = "mdi:incognito"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = "devices"
+
+    def __init__(self, controller: DecoMacGuardController) -> None:
+        super().__init__(controller, "device_dossiers")
+
+    @property
+    def native_value(self) -> int:
+        return len(self._controller.detective.dossiers)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        passive = self._controller.detective.passive_status
+        ag = self._controller.detective.adguard
+        return {
+            "passive_dhcp": passive["dhcp"],
+            "passive_mdns": passive["mdns"],
+            "passive_ssdp": passive["ssdp"],
+            "adguard_connected": ag.connected,
+            "adguard_endpoint": ag.endpoint,
+            "adguard_error": ag.last_error,
+            "dossiers": self._controller.detective.compact_dossiers(),
+        }

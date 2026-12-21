@@ -18,6 +18,7 @@ from .const import (
     DEFAULT_ENFORCE_IOT,
     DEFAULT_ENFORCE_MAIN,
     DEFAULT_IGNORE_WIRED,
+    DEFAULT_INVESTIGATE_ALL_NEW,
     DEFAULT_MAX_AUTO_BLOCKED,
     EVENT_GUARD,
     FAILED_BLOCK_COOLDOWN_SECONDS,
@@ -27,6 +28,7 @@ from .const import (
     TPLINK_DECO_DOMAIN,
 )
 from .deco_api import BlockedClientEntry, DecoBlacklistClient
+from .detective import DeviceDetective
 from .mac_utils import is_randomized_mac, normalize_mac
 
 _LOGGER = logging.getLogger(__name__)
@@ -67,6 +69,7 @@ class DecoMacGuardController:
         deco_entry_id: str,
         storage: Any,
         blacklist_client_factory: Callable[[Any], DecoBlacklistClient] = DecoBlacklistClient,
+        detective: DeviceDetective | None = None,
     ) -> None:
         self.hass = hass
         self.entry_id = entry_id
@@ -80,7 +83,14 @@ class DecoMacGuardController:
         self.enforce_iot: bool = DEFAULT_ENFORCE_IOT
         self.enforce_guest: bool = DEFAULT_ENFORCE_GUEST
         self.ignore_wired: bool = DEFAULT_IGNORE_WIRED
+        self.investigate_all_new: bool = DEFAULT_INVESTIGATE_ALL_NEW
         self.max_auto_blocked: int = DEFAULT_MAX_AUTO_BLOCKED
+
+        # 4-layer Device Detective
+        self.detective: DeviceDetective = detective or DeviceDetective(
+            hass=hass,
+            on_change=self._handle_detective_update,
+        )
 
         # Persisted tables
         self.allowlist: dict[str, dict[str, str]] = {}
@@ -129,6 +139,12 @@ class DecoMacGuardController:
             except Exception:
                 _LOGGER.exception("Error notifying Deco MAC Guard entity listener")
 
+    def _handle_detective_update(self) -> None:
+        self._notify_listeners()
+        if self.detective.dirty and self.hass is not None and hasattr(self.hass, "async_create_task"):
+            self.detective.dirty = False
+            self.hass.async_create_task(self.async_save())
+
     def _fire_event(self, payload: dict[str, Any]) -> None:
         if self.hass is not None and hasattr(self.hass, "bus"):
             self.hass.bus.async_fire(EVENT_GUARD, payload)
@@ -143,6 +159,10 @@ class DecoMacGuardController:
         self.enforce_iot = bool(data.get("enforce_iot", DEFAULT_ENFORCE_IOT))
         self.enforce_guest = bool(data.get("enforce_guest", DEFAULT_ENFORCE_GUEST))
         self.ignore_wired = bool(data.get("ignore_wired", DEFAULT_IGNORE_WIRED))
+        self.investigate_all_new = bool(
+            data.get("investigate_all_new", DEFAULT_INVESTIGATE_ALL_NEW)
+        )
+        self.detective.load_state(data.get("dossiers"))
         raw_max = data.get("max_auto_blocked", DEFAULT_MAX_AUTO_BLOCKED)
         try:
             self.max_auto_blocked = max(
@@ -192,10 +212,12 @@ class DecoMacGuardController:
                 "enforce_iot": self.enforce_iot,
                 "enforce_guest": self.enforce_guest,
                 "ignore_wired": self.ignore_wired,
+                "investigate_all_new": self.investigate_all_new,
                 "max_auto_blocked": self.max_auto_blocked,
                 "allowlist": self.allowlist,
                 "auto_blocked": self.auto_blocked,
                 "seen_random": self.seen_random,
+                "dossiers": self.detective.dump_state(),
             }
         )
 
@@ -440,6 +462,15 @@ class DecoMacGuardController:
 
             blocked_macs = {item["mac"] for item in self.blocked_clients}
             clients_map = getattr(coord_clients, "data", None) or {}
+
+            # Feed all clients into the 4-layer Device Detective
+            self.detective.observe_deco_clients(
+                clients_map,
+                deco_names,
+                deco_macs,
+                investigate_all_new=self.investigate_all_new,
+            )
+
             now_iso = _utc_iso()
             now_mono = monotonic()
             dirty = False
@@ -541,6 +572,7 @@ class DecoMacGuardController:
                             )
                             actions_taken.append(dict(self.last_action))
 
+                dossier = self.detective.dossiers.get(mac) or {}
                 record = {
                     "mac": mac,
                     "name": name,
@@ -551,6 +583,8 @@ class DecoMacGuardController:
                     "allowed": allowed,
                     "blocked": is_blocked,
                     "status": status,
+                    "guess": dossier.get("guess", ""),
+                    "confidence": int(dossier.get("confidence", 0)),
                     "first_seen": first_seen,
                     "last_seen": now_iso,
                     "times_seen": times_seen,
@@ -579,7 +613,8 @@ class DecoMacGuardController:
             self.online_random_clients = online_random
             self.last_scan = now_iso
 
-            if dirty:
+            if dirty or self.detective.dirty:
+                self.detective.dirty = False
                 await self.async_save()
 
             self._notify_listeners()
@@ -819,6 +854,16 @@ class DecoMacGuardController:
                 "pruned_macs": pruned,
                 "errors": errors,
             }
+
+    async def async_investigate_device(
+        self, *, mac: str | None = None, ip: str | None = None
+    ) -> dict[str, Any]:
+        """Run a deep 4-layer forensic investigation on a MAC or IP."""
+        result = await self.detective.async_investigate(mac=mac, ip=ip)
+        self.detective.dirty = False
+        await self.async_save()
+        self._notify_listeners()
+        return result
 
     def recent_history(self) -> list[dict[str, Any]]:
         """Return recently seen randomized MACs sorted newest-first."""

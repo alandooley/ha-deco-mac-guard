@@ -17,6 +17,7 @@ import voluptuous as vol
 from .const import (
     ATTR_CLIENT_TYPE,
     ATTR_CONFIG_ENTRY_ID,
+    ATTR_IP,
     ATTR_MAC,
     ATTR_MAX_AGE_HOURS,
     ATTR_NAME,
@@ -25,6 +26,7 @@ from .const import (
     DOMAIN,
     SERVICE_ALLOW_MAC,
     SERVICE_BLOCK_MAC,
+    SERVICE_INVESTIGATE_DEVICE,
     SERVICE_PROBE_API,
     SERVICE_PRUNE_AUTO_BLOCKED,
     SERVICE_SCAN_NOW,
@@ -108,6 +110,14 @@ PRUNE_SCHEMA = vol.Schema(
     }
 )
 
+INVESTIGATE_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string,
+        vol.Optional(ATTR_MAC): vol.All(cv.string, _validate_mac),
+        vol.Optional(ATTR_IP): cv.string,
+    }
+)
+
 
 def async_setup_services(hass: HomeAssistant) -> None:
     """Register all Deco MAC Guard services."""
@@ -159,6 +169,17 @@ def async_setup_services(hass: HomeAssistant) -> None:
         except Exception as err:
             raise HomeAssistantError(str(err)) from err
 
+    async def handle_investigate(call: ServiceCall) -> ServiceResponse:
+        ctrl = _resolve_controller(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        mac = call.data.get(ATTR_MAC)
+        ip = call.data.get(ATTR_IP)
+        if not mac and not ip:
+            raise ServiceValidationError("Provide either 'mac' or 'ip' to investigate")
+        try:
+            return await ctrl.async_investigate_device(mac=mac, ip=ip)
+        except Exception as err:
+            raise HomeAssistantError(str(err)) from err
+
     hass.services.async_register(
         DOMAIN,
         SERVICE_PROBE_API,
@@ -206,5 +227,12 @@ def async_setup_services(hass: HomeAssistant) -> None:
         SERVICE_PRUNE_AUTO_BLOCKED,
         handle_prune,
         schema=PRUNE_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_INVESTIGATE_DEVICE,
+        handle_investigate,
+        schema=INVESTIGATE_SCHEMA,
         supports_response=SupportsResponse.OPTIONAL,
     )

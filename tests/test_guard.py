@@ -17,7 +17,24 @@ from custom_components.deco_mac_guard.const import (  # noqa: E402
     TPLINK_DECO_DOMAIN,
 )
 from custom_components.deco_mac_guard.deco_api import BlockedClientEntry  # noqa: E402
+from custom_components.deco_mac_guard.detective import DeviceDetective  # noqa: E402
 from custom_components.deco_mac_guard.guard import DecoMacGuardController  # noqa: E402
+
+
+async def _noop_probe(_ip: str) -> dict[str, Any]:
+    return {}
+
+
+class _NoopAdGuard:
+    connected = False
+    endpoint = None
+    last_error = None
+
+    async def async_check_connection(self) -> bool:
+        return False
+
+    async def async_get_client_domains(self, _ip: str, limit: int = 20) -> list[str]:
+        return []
 
 
 class MemoryStorage:
@@ -113,12 +130,19 @@ class TestGuardController(unittest.IsolatedAsyncioTestCase):
         }
         bl = FakeBlacklistClient(cap=cap)
         storage = MemoryStorage()
+        det = DeviceDetective(
+            hass=hass,
+            on_change=lambda: None,
+            probe_fn=_noop_probe,
+            adguard_client=_NoopAdGuard(),  # type: ignore[arg-type]
+        )
         ctrl = DecoMacGuardController(
             hass=hass,
             entry_id="guard_1",
             deco_entry_id="deco_1",
             storage=storage,
             blacklist_client_factory=lambda _api: bl,
+            detective=det,
         )
         return hass, ctrl, bl, coord_clients
 
@@ -197,7 +221,13 @@ class TestGuardController(unittest.IsolatedAsyncioTestCase):
             }
         }
         bl = FakeBlacklistClient()
-        ctrl = DecoMacGuardController(hass, "guard_1", "deco_1", MemoryStorage(), lambda _api: bl)
+        det = DeviceDetective(
+            hass=hass,
+            on_change=lambda: None,
+            probe_fn=_noop_probe,
+            adguard_client=_NoopAdGuard(),  # type: ignore[arg-type]
+        )
+        ctrl = DecoMacGuardController(hass, "guard_1", "deco_1", MemoryStorage(), lambda _api: bl, detective=det)
         await ctrl.async_set_option("enforce", True)
         self.assertEqual(len(bl.blocked), 0)
         self.assertEqual(len(ctrl.online_random_clients), 0)

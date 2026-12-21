@@ -137,3 +137,28 @@ prune_auto_blocked:
       selector:
         config_entry:
           integration: deco_mac_guard
+
+investigate_device:
+  name: Investigate device (4-layer forensic probe)
+  description: Run an immediate passive/active/presence/AdGuard DNS investigation on a MAC address or IP address and return its forensic dossier.
+  fields:
+    mac:
+      name: MAC address
+      description: Optional MAC address to investigate.
+      required: false
+      example: "02:00:5e:10:00:01"
+      selector:
+        text:
+    ip:
+      name: IP address
+      description: Optional IPv4 address to investigate.
+      required: false
+      example: "192.0.2.20"
+      selector:
+        text:
+    config_entry_id:
+      name: Deco MAC Guard entry
+      required: false
+      selector:
+        config_entry:
+          integration: deco_mac_guard
