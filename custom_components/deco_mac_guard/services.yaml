@@ -1,0 +1,139 @@
+probe_api:
+  name: Probe Deco blocklist API
+  description: Verify whether your TP-Link Deco firmware supports the local black_list endpoint and refresh blocked clients.
+  fields:
+    config_entry_id:
+      name: Deco MAC Guard entry
+      required: false
+      selector:
+        config_entry:
+          integration: deco_mac_guard
+
+scan_now:
+  name: Scan now
+  description: Immediately evaluate all connected Deco clients for randomized MAC addresses and refresh the block list.
+  fields:
+    config_entry_id:
+      name: Deco MAC Guard entry
+      required: false
+      selector:
+        config_entry:
+          integration: deco_mac_guard
+
+block_mac:
+  name: Block MAC address
+  description: Manually add a MAC address to TP-Link Deco's block list.
+  fields:
+    mac:
+      name: MAC address
+      description: Colon- or hyphen-separated MAC address (e.g. 02:00:5e:10:00:01).
+      required: true
+      example: "02:00:5e:10:00:01"
+      selector:
+        text:
+    name:
+      name: Label
+      description: Optional display name stored on the Deco block list.
+      required: false
+      selector:
+        text:
+    client_type:
+      name: Client type
+      description: Optional Deco client category (default 'other').
+      required: false
+      default: other
+      selector:
+        text:
+    config_entry_id:
+      name: Deco MAC Guard entry
+      required: false
+      selector:
+        config_entry:
+          integration: deco_mac_guard
+
+unblock_mac:
+  name: Unblock MAC address
+  description: Remove a MAC address from TP-Link Deco's block list.
+  fields:
+    mac:
+      name: MAC address
+      required: true
+      example: "02:00:5e:10:00:01"
+      selector:
+        text:
+    config_entry_id:
+      name: Deco MAC Guard entry
+      required: false
+      selector:
+        config_entry:
+          integration: deco_mac_guard
+
+allow_mac:
+  name: Allow (exempt) MAC address
+  description: Add a MAC address to the permanent allowlist so Deco MAC Guard will not block it.
+  fields:
+    mac:
+      name: MAC address
+      required: true
+      example: "02:00:5e:10:00:01"
+      selector:
+        text:
+    note:
+      name: Note
+      description: Optional device description for the allowlist.
+      required: false
+      example: "Work tablet"
+      selector:
+        text:
+    unblock:
+      name: Unblock if currently blocked
+      description: Also remove this MAC from Deco's block list if present.
+      required: false
+      default: true
+      selector:
+        boolean:
+    config_entry_id:
+      name: Deco MAC Guard entry
+      required: false
+      selector:
+        config_entry:
+          integration: deco_mac_guard
+
+unallow_mac:
+  name: Remove MAC from allowlist
+  description: Remove a MAC address from the exemption allowlist.
+  fields:
+    mac:
+      name: MAC address
+      required: true
+      example: "02:00:5e:10:00:01"
+      selector:
+        text:
+    config_entry_id:
+      name: Deco MAC Guard entry
+      required: false
+      selector:
+        config_entry:
+          integration: deco_mac_guard
+
+prune_auto_blocked:
+  name: Prune auto-blocked MACs
+  description: Unblock auto-blocked randomized MACs older than max_age_hours (0 prunes all auto-blocked entries; manual Deco blocks are never touched).
+  fields:
+    max_age_hours:
+      name: Minimum age (hours)
+      description: Only prune auto-blocked MACs older than this many hours (0 = all auto-blocked).
+      required: false
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 8760
+          step: 1
+          unit_of_measurement: hours
+    config_entry_id:
+      name: Deco MAC Guard entry
+      required: false
+      selector:
+        config_entry:
+          integration: deco_mac_guard

@@ -1,0 +1,17 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Deco MAC Guard",
+        "description": "Select the configured TP-Link Deco integration to monitor. Starts in Dry-Run mode (Enforce switch OFF) until you enable enforcement.",
+        "data": {
+          "deco_entry_id": "TP-Link Deco integration"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Deco MAC Guard is already configured for this TP-Link Deco entry.",
+      "no_deco_entry": "No loaded TP-Link Deco integration was found. Configure TP-Link Deco first."
+    }
+  }
+}
