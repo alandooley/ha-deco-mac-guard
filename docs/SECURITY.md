@@ -46,6 +46,12 @@
   180-second per-MAC cooldown schedules another probe. This happens even
   with automatic enforcement and **Investigate all new** both off
   (`enforce=False` and `investigate_all_new=False`).
+- **Investigate all new** is on by default and also probes fixed-MAC devices
+  with a known IP that join after the first-poll baseline and are absent from
+  it. Passively observed DHCP traffic can trigger a probe of a new fixed-MAC
+  device with a known IP even when the toggle is off. Fixed-MAC devices with
+  an existing dossier and a known IP are probed again on evaluations while
+  they remain online, subject to the same per-MAC cooldown.
 - Each probe checks 18 TCP ports and attempts NetBIOS and reverse DNS lookups.
   On applicable open ports it also collects HTTP title and server information,
   the TLS certificate common name, and the SSH banner. With AdGuard configured,
@@ -54,9 +60,10 @@
 
 ## Known gaps
 
-- The integration registers services through `hass.services.async_register`
-  without an administrator check. Any authenticated Home Assistant user can
-  invoke block, unblock, Probe API, and Investigate Device.
+- The integration registers all eight services through
+  `hass.services.async_register` without an administrator check. Any
+  authenticated Home Assistant user can invoke them, including
+  `prune_auto_blocked` and `allow_mac`, both of which can remove blocks.
 - For devices it tracks from DHCP, Device Detective accepts the requested
   address from DHCP option 50 as the device IP and can probe it without
   checking that it belongs to a private LAN range.
