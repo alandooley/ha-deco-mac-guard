@@ -7,11 +7,17 @@ sets up one controller per guard config entry.
 
 - `config_flow.py` selects a configured `tplink_deco` entry. `__init__.py`
   restores a versioned Home Assistant store, starts Device Detective, and
-  attaches the guard to the client coordinator. Setup defers if the Deco
-  runtime is missing or its coordinators are unavailable.
-- The initial scan, coordinator updates, and Scan Now run the controller
-  evaluation in `guard.py`. The guard uses the existing Deco polling data.
-  Scan Now forces a blocklist refresh and evaluates the coordinator snapshot.
+  attaches the guard to the client coordinator. If the selected entry is
+  missing, the guard falls back to the first loaded `tplink_deco` entry
+  with both coordinator keys. Setup needs both coordinators and the shared
+  API client. It defers when the resolved runtime is unavailable.
+- The initial scan, coordinator updates, Scan Now, option changes, and
+  successful `block_mac`, `unblock_mac`, `allow_mac`, and `unallow_mac`
+  operations run the controller evaluation in `guard.py`. The guard uses
+  the existing Deco polling data. Scan Now forces a blocklist refresh and
+  evaluates the coordinator snapshot. With enforcement enabled, changing
+  a toggle or removing an exemption with `unallow_mac` can immediately
+  block a newly eligible client.
 - `mac_utils.py` validates and normalizes addresses and tests the local and
   unicast bits. The controller excludes known Deco nodes and offline clients,
   then evaluates the allowlist, current blocks, wired policy, network scope,
@@ -30,7 +36,10 @@ sets up one controller per guard config entry.
   300 seconds. A successful read reconciles tracked automatic blocks against
   the router's list. A failed read caches the error and retains the last known
   list. Automatic enforcement can still attempt a write.
-- The controller prunes the oldest tracked automatic entries to make room.
+- Max auto blocked defaults to 24 and accepts 1–64. At or above that cap,
+  the controller attempts to prune the oldest tracked automatic entries
+  before the new block attempt. A failed block leaves successfully pruned
+  entries unblocked.
   If a capacity error occurs and an automatic entry can be pruned, the
   controller retries that block once. Failed blocks cool down per MAC for
   300 seconds before a later evaluation can try again.

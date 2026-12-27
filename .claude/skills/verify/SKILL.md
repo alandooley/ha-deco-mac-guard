@@ -13,7 +13,7 @@ changed material and run targeted tests when needed.
 From the repository root with Python 3 available:
 
 ```sh
-git diff --check
+git diff --check origin/main...HEAD
 python -m compileall -q custom_components/deco_mac_guard tests
 python -m unittest discover -s tests -v
 ```
@@ -25,9 +25,12 @@ Assistant. The integration has no separate build step.
 ## Exercise shipped code offline
 
 - Use the fake coordinators, Home Assistant bus, in-memory store, and
-  blocklist client in `tests/test_guard.py` to run controller evaluation
-  through dry-run, scoped enforcement, and capacity pruning. Check events,
-  fake router writes, and preservation of manual blocks.
+  blocklist client in `tests/test_guard.py` to verify dry-run event
+  deduplication, automatic blocking of an eligible guest client, exclusions
+  for allowed clients, wired clients and Deco nodes, unblocking through
+  `allow_mac`, and pruning at the configured cap while preserving manual
+  blocks. Exercise disabled network scopes and retry after a router capacity
+  error with additional synthetic cases when those paths change.
 - Use `tests/test_deco_api.py` to exercise request and response handling with
   the fake upstream API. Cover the empty blocklist and plain acknowledgements.
 - Try to break the changed path with synthetic input. For MAC parsing, run the
